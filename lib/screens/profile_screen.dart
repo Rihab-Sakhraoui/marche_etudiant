@@ -351,7 +351,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  // BOTTOM NAVIGATION ITEM
+
   Widget _bottomItem(
       IconData icon,
       String title,

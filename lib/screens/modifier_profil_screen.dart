@@ -1,8 +1,9 @@
 
 import 'dart:io';
-import 'package:firebase_storage/firebase_storage.dart';
+
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:image_picker/image_picker.dart';
 
 class ModifierProfilScreen extends StatefulWidget {
@@ -19,7 +20,7 @@ class _ModifierProfilScreenState
   final Color green = const Color(0xFF527D6D);
   final Color background = const Color(0xFFF7F6F1);
 
-  final user = FirebaseAuth.instance.currentUser;
+  final User? user = FirebaseAuth.instance.currentUser;
 
   File? imageFile;
 
@@ -40,117 +41,7 @@ class _ModifierProfilScreenState
   }
 
   @override
-  void dispose() {
-    nomController.dispose();
-    emailController.dispose();
-    super.dispose();
-  }
-
-  Future<void> choisirImage() async {
-    final picker = ImagePicker();
-
-    final XFile? image = await picker.pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 80,
-    );
-
-    if (image != null && mounted) {
-      setState(() {
-        imageFile = File(image.path);
-      });
-    }
-  }
-
-
-  Future<void> enregistrer() async {
-
-
-    Future<void> enregistrer() async {
-      if (nomController.text.trim().isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Veuillez saisir votre nom'),
-          ),
-        );
-        return;
-      }
-
-      try {
-        if (user == null) {
-          throw Exception('Utilisateur non connecté');
-        }
-
-
-        await user!.updateDisplayName(
-          nomController.text.trim(),
-        );
-
-        if (imageFile != null) {
-          final storageRef = FirebaseStorage.instance
-              .ref()
-              .child('profile_images')
-              .child('${user!.uid}.jpg');
-
-          await storageRef.putFile(imageFile!);
-
-          final photoUrl = await storageRef.getDownloadURL();
-
-          await user!.updatePhotoURL(photoUrl);
-        }
-
-        await user!.reload();
-
-        if (!mounted) return;
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Profil modifié avec succès !'),
-          ),
-        );
-
-        Navigator.pop(context, true);
-
-      } catch (e) {
-        if (!mounted) return;
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Erreur : $e'),
-          ),
-        );
-      }
-    }
-
-
-    try {
-      await user?.updateDisplayName(
-        nomController.text.trim(),
-      );
-
-      await user?.reload();
-
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Profil modifié avec succès !'),
-        ),
-      );
-
-      Navigator.pop(context, true);
-
-    } catch (e) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Erreur : $e')),
-      );
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-
     final photoUrl = user?.photoURL;
 
     return Scaffold(
@@ -176,7 +67,7 @@ class _ModifierProfilScreenState
 
             const SizedBox(height: 20),
 
-            // PHOTO DE PROFIL
+
             GestureDetector(
               onTap: choisirImage,
 
@@ -236,7 +127,6 @@ class _ModifierProfilScreenState
 
             const SizedBox(height: 25),
 
-
             Text(
               'Informations personnelles',
               style: TextStyle(
@@ -247,7 +137,6 @@ class _ModifierProfilScreenState
             ),
 
             const SizedBox(height: 30),
-
 
             champ(
               'Nom et prénom',
@@ -265,7 +154,6 @@ class _ModifierProfilScreenState
             ),
 
             const SizedBox(height: 35),
-
 
             SizedBox(
               width: double.infinity,
@@ -300,13 +188,13 @@ class _ModifierProfilScreenState
     );
   }
 
+
   Widget champ(
       String titre,
       IconData icon,
       TextEditingController controller, {
         bool readOnly = false,
       }) {
-
     return TextField(
       controller: controller,
       readOnly: readOnly,
@@ -328,5 +216,85 @@ class _ModifierProfilScreenState
         ),
       ),
     );
+  }
+
+  Future<void> choisirImage() async {
+    final ImagePicker picker = ImagePicker();
+
+    final XFile? image = await picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 80,
+    );
+
+    if (image != null && mounted) {
+      setState(() {
+        imageFile = File(image.path);
+      });
+    }
+  }
+
+
+  Future<void> enregistrer() async {
+
+    if (nomController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Veuillez saisir votre nom'),
+        ),
+      );
+      return;
+    }
+
+    try {
+      if (user == null) {
+        throw Exception('Utilisateur non connecté');
+      }
+
+
+      await user!.updateDisplayName(
+        nomController.text.trim(),
+      );
+
+      if (imageFile != null) {
+        final storageRef = FirebaseStorage.instance
+            .ref()
+            .child('profile_images')
+            .child('${user!.uid}.jpg');
+
+        await storageRef.putFile(imageFile!);
+
+        final photoUrl = await storageRef.getDownloadURL();
+
+        await user!.updatePhotoURL(photoUrl);
+      }
+
+      await user!.reload();
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Profil modifié avec succès !'),
+        ),
+      );
+
+      Navigator.pop(context, true);
+
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Erreur : $e'),
+        ),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    nomController.dispose();
+    emailController.dispose();
+    super.dispose();
   }
 }
