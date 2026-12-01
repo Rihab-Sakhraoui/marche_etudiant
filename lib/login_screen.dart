@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'screens/home_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -11,7 +12,96 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
 
-  bool isLogin = true;
+  final TextEditingController emailController =
+  TextEditingController();
+
+  final TextEditingController passwordController =
+  TextEditingController();
+
+  bool isLoading = false;
+
+
+  Future<void> login() async {
+
+    if (emailController.text.trim().isEmpty ||
+        passwordController.text.isEmpty) {
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Veuillez remplir tous les champs'),
+        ),
+      );
+
+      return;
+    }
+
+    setState(() {
+      isLoading = true;
+    });
+
+    try {
+
+      await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: emailController.text.trim(),
+        password: passwordController.text.trim(),
+      );
+
+      if (!mounted) return;
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const HomeScreen(),
+        ),
+      );
+
+    } on FirebaseAuthException catch (e) {
+
+      String message;
+
+      if (e.code == 'user-not-found' ||
+          e.code == 'invalid-credential') {
+        message = 'Email ou mot de passe incorrect';
+      } else if (e.code == 'wrong-password') {
+        message = 'Mot de passe incorrect';
+      } else if (e.code == 'invalid-email') {
+        message = 'Adresse e-mail invalide';
+      } else {
+        message = 'Erreur de connexion. Réessayez.';
+      }
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+
+    } catch (e) {
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Une erreur est survenue'),
+        ),
+      );
+
+    } finally {
+
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    emailController.dispose();
+    passwordController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -45,31 +135,27 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 const SizedBox(height: 10),
 
-                Text(
-                  isLogin
-                      ? 'Bienvenue ! Connectez-vous'
-                      : 'Créer votre compte',
-                  style: const TextStyle(fontSize: 16),
+                const Text(
+                  'Bienvenue ! Connectez-vous',
+                  style: TextStyle(fontSize: 16),
                 ),
 
                 const SizedBox(height: 30),
 
-                if (!isLogin) ...[
-                  buildField('Nom complet', Icons.person),
-                  const SizedBox(height: 15),
-                  buildField('Établissement', Icons.school),
-                  const SizedBox(height: 15),
-                  buildField('Téléphone', Icons.phone),
-                  const SizedBox(height: 15),
-                ],
 
-                buildField('Adresse e-mail', Icons.email),
+                buildField(
+                  'Adresse e-mail',
+                  Icons.email,
+                  controller: emailController,
+                ),
 
                 const SizedBox(height: 15),
+
 
                 buildField(
                   'Mot de passe',
                   Icons.lock,
+                  controller: passwordController,
                   password: true,
                 ),
 
@@ -78,28 +164,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 SizedBox(
                   width: double.infinity,
                   height: 52,
+
                   child: ElevatedButton(
-                    onPressed: () {
-                      if (isLogin) {
-                        Navigator.pushReplacement(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const HomeScreen(),
-                          ),
-                        );
-                      } else {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Inscription à connecter avec Firebase',
-                            ),
-                          ),
-                        );
-                      }
-                    },
+                    onPressed: isLoading ? null : login,
 
-
-
-                  style: ElevatedButton.styleFrom(
+                    style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF356AE6),
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
@@ -107,26 +176,14 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
 
-                    child: Text(
-                      isLogin ? 'Se connecter' : 'S’inscrire',
-                      style: const TextStyle(fontSize: 17),
+                    child: isLoading
+                        ? const CircularProgressIndicator(
+                      color: Colors.white,
+                    )
+                        : const Text(
+                      'Se connecter',
+                      style: TextStyle(fontSize: 17),
                     ),
-                  ),
-                ),
-
-                const SizedBox(height: 20),
-
-                TextButton(
-                  onPressed: () {
-                    setState(() {
-                      isLogin = !isLogin;
-                    });
-                  },
-
-                  child: Text(
-                    isLogin
-                        ? 'Pas encore de compte ? S’inscrire'
-                        : 'Déjà un compte ? Se connecter',
                   ),
                 ),
               ],
@@ -141,8 +198,11 @@ class _LoginScreenState extends State<LoginScreen> {
       String label,
       IconData icon, {
         bool password = false,
+        required TextEditingController controller,
       }) {
+
     return TextField(
+      controller: controller,
       obscureText: password,
 
       decoration: InputDecoration(
