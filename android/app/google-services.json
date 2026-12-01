@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "133153734489",
+    "project_id": "marche-etudiant-4415f",
+    "storage_bucket": "marche-etudiant-4415f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:133153734489:android:9e2ca1d1c1131b57a29648",
+        "android_client_info": {
+          "package_name": "tn.isae.gafsa.marche_etudiant"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDX2JeE_Ri4oWFjGza1lI42kwziRRIkZbo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
